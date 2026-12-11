@@ -51,6 +51,10 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "callback-seed":
+        return service.callback_seed(actor)
+    if command == "callback-demo":
+        return service.callback_demo(actor)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)
@@ -58,6 +62,18 @@ def command_handler(args, service, actor):
         return service.preview(actor, body)
     if command == "feedback":
         return service.add_feedback(actor, body)
+    if command == "callback-query":
+        return service.callback_query(actor, body)
+    if command == "callback-roster":
+        return service.callback_roster(actor, body)
+    if command == "callback-term-audit":
+        return service.callback_term_audit(actor, body)
+    if command == "callback-cards":
+        return service.callback_import_cards(actor, body)
+    if command == "callback-click":
+        return service.callback_record_click(actor, body, args.key)
+    if command == "callback-appointment":
+        return service.callback_schedule(actor, body, args.key)
     return service.edit(actor, command, body, args.key)
 
 

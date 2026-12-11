@@ -43,9 +43,44 @@ def query_integer(query, field, default=None, optional=False):
     return int(raw)
 
 
+def query_text(query, field, required=False, maximum=120):
+    raw = query.get(field)
+    if raw is None:
+        if required:
+            raise BusinessError(f"Invalid {field}")
+        return None
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > maximum:
+        raise BusinessError(f"Invalid {field}")
+    return raw.strip()
+
+
+def callback_query_from_get(query, roster=False):
+    payload = {
+        "edition_id": query_text(query, "edition_id", required=True),
+        "day": query_integer(query, "day"),
+    }
+    for field in ("market", "location", "batch"):
+        value = query_text(query, field)
+        if value is not None:
+            payload[field] = value
+    if roster:
+        payload["include_roster"] = True
+    return payload
+
+
 def dispatch_get(service, actor, path, query):
     if path == "/v1/profile":
         return service.profile()
+    if path == "/v1/callback/summary":
+        return service.callback_query(actor, callback_query_from_get(query))
+    if path == "/v1/callback/roster":
+        return service.callback_roster(actor, callback_query_from_get(query, roster=True))
+    if path == "/v1/callback/term-audit":
+        return service.callback_term_audit(actor, callback_query_from_get(query))
+    if path == "/v1/callback/appointments":
+        return service.callback_appointments(
+            actor, query_text(query, "edition_id", required=True),
+            query_integer(query, "day", optional=True))
     if path == "/v1/releases":
         return service.info(actor)
     if path == "/v1/deltas":
@@ -65,6 +100,18 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/callback/query":
+        return service.callback_query(actor, payload)
+    if path == "/v1/callback/roster":
+        return service.callback_roster(actor, payload)
+    if path == "/v1/callback/term-audit":
+        return service.callback_term_audit(actor, payload)
+    if path == "/v1/callback/cards":
+        return service.callback_import_cards(actor, payload)
+    if path == "/v1/callback/clicks":
+        return service.callback_record_click(actor, payload, key)
+    if path == "/v1/callback/appointments":
+        return service.callback_schedule(actor, payload, key)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

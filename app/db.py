@@ -27,6 +27,9 @@ class Store:
                 for statement in SCHEMA.split(";"):
                     if statement.strip():
                         db.execute(statement)
+                # 试读卡片回访域为后加模块；v1 旧库在同一迁移内补建其表。
+                from app.callbacks.store import install as install_callback
+                install_callback(db)
                 db.execute(f"PRAGMA user_version={VERSION}")
 
     @contextmanager

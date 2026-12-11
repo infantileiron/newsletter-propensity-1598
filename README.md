@@ -49,6 +49,25 @@ docker compose up --build -d
 默认 Compose 端口为 19854，健康检查为 `/healthz`。本地可运行 `python3 -m app serve --seed`。
 可用接口见 [HTTP 字段](docs/http.md)，上线与回滚规则见 [变更发布](docs/releases.md)。
 
+## 试读卡片到期回访
+
+除专栏推荐外，应用还包含题面中的“街线短报”试读卡回访域。卡片期限在发卡时快照保存，
+后续改印六天/五天新卡不会重算已发出的七天卡；查询按 `(专栏, 读者)` 去重排班名额。
+
+```sh
+export CATALOG_DB=data/callback.sqlite3
+python3 -m app --role viewer callback-demo
+python3 -m app --role viewer callback-query examples/callback-query.json
+python3 -m app --role viewer callback-roster examples/callback-station-query.json
+python3 -m app --role editor callback-click examples/callback-click.json --key story-late-click
+```
+
+`callback-demo` 会幂等载入 1200 张北街七天卡、20 张北街五天卡、10 条初始点读和北站
+双卡读者，并验证第 106 日的关键结果：旧七天卡正确口径为 0 人可回访；北街为 20 人
+可回访、10 人点读，迟到记录入账后变为 20 人、11 人；北站读者只占一个名额并排第
+106 日到期的五天短卡。完整规则、HTTP 接口和并发/重启说明见
+[试读卡片到期回访](docs/callback.md)。
+
 ## 目录结构
 
 ```text
@@ -66,6 +85,10 @@ app/                  Python 应用入口、命令和 HTTP 服务
   mutations.py        在同一事务内执行领域操作和重新发布
   feedback.py        曝光与反馈登记
   journal.py         幂等回执和审计事件
+  callbacks/         试读卡片期限快照、读者级到期汇总、点读幂等和回访排班
+    domain.py        纯函数边界日期、读者-专栏去重和错误期限重算对比
+    store.py         SQLite 卡片/点读/预约表、索引和并发查询
+    scenario.py      北街 1200+20 与北站双卡的固定验收数据
   domain/            本业务查询、写入规则与演示数据
     contracts.py    项目约定、演示数据和可用操作
     engine.py       在线检索、推荐或答案选择

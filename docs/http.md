@@ -17,8 +17,20 @@
 | POST | /v1/publish | revision、expected_generation、可选校验字段 |
 | POST | /v1/rollback | expected_generation、target_generation |
 | POST | /v1/operate | command、payload、expected_generation |
+| GET | /v1/callback/summary | edition_id、day，可选 market、location、batch；返回读者去重的到期/点击人数 |
+| POST | /v1/callback/query | 同 summary，请求体为查询 JSON |
+| GET/POST | /v1/callback/roster | 返回每个读者-专栏唯一排班名额、到期卡和建议排班卡 |
+| GET/POST | /v1/callback/term-audit | 用当前/指定期限错误重算已发卡批次，复现 0/600/1200 漂移 |
+| POST | /v1/callback/cards | 批量导入带印刷期限快照的试读卡 |
+| POST | /v1/callback/clicks | 入账点读记录；record_id 幂等，可选 Idempotency-Key |
+| POST | /v1/callback/appointments | 为一个读者-专栏-日创建唯一回访预约 |
+| GET | /v1/callback/appointments | edition_id、可选 day |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。
+
+试读卡片回访域的完整口径见 [试读卡片到期回访](callback.md)：卡片期限按发卡快照
+计算，多卡读者按专栏去重为一个名额，点读迟到入账只更新点击子集，同记录重试和
+服务重启均不重复计数。
